@@ -56,7 +56,12 @@ git clone https://github.com/jiujiu1771/writing-inspiration.git ~/.claude/skills
 
 ## 配置
 
-skill 默认从 `01-捕获层` 和 `02-培养层` 搜笔记，把画布写到 `04-创造层/01-公众号运营/构思`。这是作者自己的 vault 结构，你的目录不一样就改 `SKILL.md` 开头的「使用前配置」一节。
+安装后先打开 `SKILL.md` 开头的「使用前配置」，填两个路径：
+
+- 你的笔记存储路径：skill 从这里搜索素材
+- 你的文件存储路径：生成的 `.canvas` 放在这里
+
+skill 不预设目录结构，填哪里就从哪里搜、往哪里写。
 
 ## 用法
 
