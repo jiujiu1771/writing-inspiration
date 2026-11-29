@@ -5,6 +5,8 @@ description: |
   触发词：写作灵感、找素材、整理到画布、帮我找相关笔记、写作素材、构思素材、素材画布、找灵感、写作思路。
   触发场景：选中一段文字后想找知识库里的相关素材；输入一个话题想看看库里有什么；写文章前需要收集跨领域材料。
   每张卡片保留原文摘录和指向源笔记的 wikilink，只摘原文，不做总结。
+license: MIT
+compatibility: "需要 Obsidian 正在运行，且命令行能执行 obsidian search 和 obsidian read。建议安装 obsidian-canvas-creator skill；没有也能直接写 .canvas 文件。"
 ---
 
 # 写作灵感画布
@@ -14,8 +16,8 @@ description: |
 ## 依赖
 
 - Obsidian 正在运行，且命令行里能执行 `obsidian search` 和 `obsidian read`
-- 安装了 `obsidian-canvas-creator` skill，用来把画布规格写成 `.canvas` 文件
-- 支持 Agent Skills 的客户端（Claude Code 等）
+- 可选：`obsidian-canvas-creator` 或其他画布生成 skill，用来把规格写成 `.canvas` 文件
+- 支持 Agent Skills 的客户端：Claude Code、Codex、Cursor、Gemini CLI 等
 
 没有 canvas-creator 也能用：按第五步的规格直接写 `.canvas` JSON 文件即可。
 
@@ -188,9 +190,9 @@ obsidian search query="搜索词" path="填写自己的笔记存储路径" limit
 
 没有找到任何相关笔记 → 跳到「边界情况处理」。
 
-### 第五步：生成 Canvas（布局固定，JSON 委托 obsidian-canvas-creator）
+### 第五步：生成 Canvas（布局固定，画布文件独立生成）
 
-第五步的**布局和连线是硬性算法**，必须严格按下文的公式计算，不允许 obsidian-canvas-creator 用自己的默认布局（径向、上下、自由布局）替换。canvas-creator 只做 JSON 层处理：ID 生成、引号转义、碰撞校验、写入 `.canvas` 文件。**布局公式和连线规则的优先级高于 canvas-creator 的任何规则。**
+第五步的**布局和连线是硬性算法**，必须严格按下文的公式计算，不允许画布生成工具用自己的默认布局（径向、上下、自由布局）替换。生成环节只做 JSON 层处理：ID 生成、引号转义、碰撞校验、写入 `.canvas` 文件。**布局公式和连线规则的优先级高于生成工具的任何默认规则。**
 
 #### 内容决策
 
@@ -295,17 +297,11 @@ obsidian search query="搜索词" path="填写自己的笔记存储路径" limit
   - 右侧分支：根在分支头左侧 → 根 `fromSide="right"`、分支头 `toSide="left"`；分支头在卡片左侧 → 分支头 `fromSide="right"`、卡片 `toSide="left"`
   - 左侧分支：根在分支头右侧 → 根 `fromSide="left"`、分支头 `toSide="right"`；分支头在卡片右侧 → 分支头 `fromSide="left"`、卡片 `toSide="right"`
 
-#### 调用 obsidian-canvas-creator
+#### 生成画布文件
 
-按上面的算法算出每个节点的 `x / y / width / height / text / color` 和全部边，整理成**完整的画布规格 JSON**（给每个节点一个临时 `key` 供边引用），然后调用 `Skill` 工具把规格作为 `args` 整体传给 canvas-creator：
+按上面的算法算出每个节点的 `x / y / width / height / text / color` 和全部边，整理成**完整的画布规格 JSON**（给每个节点一个临时 `key` 供边引用）。
 
-```
-Skill 工具调用：
-  skill: obsidian-canvas-creator
-  args: <画布规格 JSON>
-```
-
-如果当前环境没有 canvas-creator，就按同一份规格直接写 `.canvas` 文件：给每个节点分配唯一 ID、转义引号、检查节点不重叠。布局和连线不变。
+如果客户端支持调用其他 skill，可以把这份规格整体交给画布生成 skill（比如 obsidian-canvas-creator）。没有这样的 skill，就按同一份规格直接写 `.canvas` 文件：给每个节点分配唯一 ID、转义引号、检查节点不重叠。布局和连线不变。
 
 画布规格的结构（示例：根 + 2 个分支、左右各 2 张卡片，坐标已按公式算好）：
 
@@ -336,11 +332,11 @@ Skill 工具调用：
 
 这个 JSON 只演示 2 个分支的坐标和连线。实际生成时六支（或用户指定的全部分支）都要在，空支挂缺素材卡。
 
-把第四步筛出的全部卡片按公式填进 `nodes` / `edges`（分支多就按公式继续往下排）。canvas-creator 拿到这份完整规格后，只做 JSON 层处理：给每个 `key` 分配随机 8 位 hex ID、引号转义（中文引号用 `「」/『』`、英文双引号转义为 `\"`）、校验 JSON、检查节点无碰撞，然后用 Write 写入 `.canvas` 文件，全程不使用 Emoji。**canvas-creator 不得重新排版、不得删减任何边、不得改变布局方向。**
+把第四步筛出的全部卡片按公式填进 `nodes` / `edges`（分支多就按公式继续往下排）。画布生成工具拿到这份完整规格后，只做 JSON 层处理：给每个 `key` 分配随机 8 位 hex ID、引号转义（中文引号用 `「」/『』`、英文双引号转义为 `\"`）、校验 JSON、检查节点无碰撞，然后写入 `.canvas` 文件，全程不使用 Emoji。**生成环节不得重新排版、不得删减任何边、不得改变布局方向。**
 
 #### 交付校验
 
-canvas-creator 生成后，逐条核对以下不可省的要求（发现问题就退回 canvas-creator 修正，不要自己手改 JSON）：
+画布生成后，逐条核对以下不可省的要求（发现问题就退回生成环节修正，不要自己手改 JSON）：
 
 1. **布局正确（硬性）**：左右对称——根节点居中，分支头分布在根节点左右两侧，卡片列在该侧分支头的外侧；分支头垂直居中于其卡片堆；节点两两不重叠
 2. **连接完整性（硬性）**：每张卡片都有一条来自所属分支头的边；每个分支头都有一条来自根节点的边。**缺任一条都不合格**，不存在孤立卡片（根节点除外）
@@ -355,7 +351,7 @@ canvas-creator 生成后，逐条核对以下不可省的要求（发现问题�
 #### 边界情况处理
 
 **0 个相关笔记**：
-不要放弃。仍然按「调用 obsidian-canvas-creator」的流程，生成一张六支齐全的空画布：根节点 + 六个分支头 + 每支一张缺素材卡。没有真卡，但骨架要在。用户指定分支时，用指定的全部分支。根节点内写：
+不要放弃。仍然按「生成画布文件」的流程，生成一张六支齐全的空画布：根节点 + 六个分支头 + 每支一张缺素材卡。没有真卡，但骨架要在。用户指定分支时，用指定的全部分支。根节点内写：
 
 ```
 **「主题」素材画布**

@@ -2,6 +2,8 @@
 
 一个给 Obsidian 用的写作素材整理 skill。
 
+它按 Agent Skills 开放标准写，Claude Code、Codex、Cursor、Gemini CLI 都能加载，不绑定某一个客户端。
+
 你给它一段文字，或者一个话题。它翻你的笔记库，把相关的原文摘录按论证角色分成六堆，生成一张 Canvas 画布。写文章时，哪一段缺素材，一眼就能看见。
 
 ## 为什么做这个
@@ -38,19 +40,35 @@
 
 ## 安装
 
-克隆到 Claude Code 的 skills 目录：
+放全局目录最省事。`.agents/skills/` 是 Agent Skills 的公共位置，Codex、Cursor、Gemini CLI 都读；Claude Code 再加一个软链接：
 
 ```bash
-git clone https://github.com/jiujiu1771/writing-inspiration.git ~/.claude/skills/writing-inspiration
+mkdir -p ~/.agents/skills
+git clone https://github.com/jiujiu1771/writing-inspiration.git ~/.agents/skills/writing-inspiration
+mkdir -p ~/.claude/skills
+ln -sfn ~/.agents/skills/writing-inspiration ~/.claude/skills/writing-inspiration
 ```
 
-只想在某个项目里用，就放到项目的 `.claude/skills/writing-inspiration/`。
+各客户端的目录：
+
+| 客户端 | 全局目录 | 项目目录 |
+|--------|----------|----------|
+| Claude Code | `~/.claude/skills/` | `.claude/skills/` |
+| Codex | `~/.agents/skills/` 或 `~/.codex/skills/` | `.agents/skills/` |
+| Cursor | `~/.agents/skills/` 或 `~/.cursor/skills/` | `.agents/skills/` 或 `.cursor/skills/` |
+| Gemini CLI | `~/.agents/skills/` 或 `~/.gemini/skills/` | `.agents/skills/` 或 `.gemini/skills/` |
+
+Cursor 也直接读 `.claude/skills/` 和 `~/.claude/skills/`，Claude Code 装好的不用再搬。Gemini CLI 不读 Claude 的目录，要用 `.agents/skills/` 或 `.gemini/skills/`。Windows 上不想建软链接，复制一份到对应目录也行。
+
+只想在某个项目里用，把仓库克隆到项目的 `.agents/skills/writing-inspiration/`，需要时再给 `.claude/skills/` 建软链接。
+
+其他支持 Agent Skills 的客户端，按它的文档把整个文件夹放进 skills 目录。客户端没有 skills 机制，就把 `SKILL.md` 的内容作为自定义指令或 `AGENTS.md` 的一部分加载。
 
 ## 依赖
 
 - Obsidian 桌面版，命令行工具 `obsidian` 可用（需要 `obsidian search` 和 `obsidian read`）
-- `obsidian-canvas-creator` skill，用来把画布规格写成 `.canvas` 文件
-- Claude Code 或其他支持 Agent Skills 的客户端
+- 支持 Agent Skills 的客户端：Claude Code、Codex、Cursor、Gemini CLI 等
+- 可选的 `obsidian-canvas-creator` skill，用来把画布规格写成 `.canvas` 文件；没有也能直接写 JSON
 
 没有 canvas-creator 也能跑：skill 里写了降级办法，按同一份规格直接写 `.canvas` JSON。
 
@@ -65,25 +83,30 @@ skill 不预设目录结构，填哪里就从哪里搜、往哪里写。
 
 ## 用法
 
-选中一段文字，输入：
+各客户端的触发方式：
 
-```
-/writing-inspiration
-```
+| 客户端 | 怎么触发 |
+|--------|----------|
+| Claude Code | 自动触发，或输入 `/writing-inspiration` |
+| Codex | 自动触发，或输入 `$writing-inspiration`；`/skills` 里也能看到 |
+| Cursor | 自动触发，或输入 `/writing-inspiration` |
+| Gemini CLI | 模型判断匹配后触发，激活前会先问你同不同意 |
 
-或者直接说：
+也可以直接用自然语言：
 
 ```
 帮我找找库里关于「AI 写作与独立思考」的素材
 ```
 
-也可以指定分支：
+指定分支：
 
 ```
 分析一下特斯拉的成功原因，分支用：内部因素/外部因素/偶然因素
 ```
 
 跑完会得到一张 `.canvas` 文件，在 Obsidian 里打开就能看。
+
+这个 skill 只用了 Agent Skills 标准的 `name`、`description` 字段，外加 `license` 和 `compatibility`。没有用 hooks、subagent、`allowed-tools` 这些 Claude 专属扩展，换客户端不会丢功能。
 
 ## 它不做什么
 
